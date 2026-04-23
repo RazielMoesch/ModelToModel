@@ -11,10 +11,10 @@ struct UV {
 };
 
 struct RenderUniforms {
-    mvp: mat4x4<f32>,
-    num_verts: u32,
-    percentage: f32,
-    _pad1: vec2<f32>
+    mvp: mat4x4<f32>, // 64
+    num_verts: u32, // 4
+    percentage: f32, // 4
+    _pad1: vec2<f32> // 8
 };
 
 struct VOut {

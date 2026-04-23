@@ -7,7 +7,7 @@ use winit::window::Window;
 pub struct Engine {
 
     // stay in engine
-    pub instance: wgpu::instance,
+    pub instance: wgpu::Instance,
     pub surface: wgpu::Surface<'static>,
     pub adapter: wgpu::Adapter,
 

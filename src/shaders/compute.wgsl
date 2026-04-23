@@ -34,7 +34,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
 
     if (idx >= target_count) { return; }
 
-    let r = f32(idx) / f32(max(1u, target_count) - 1u);
+    let r = select(0.0, f32(idx) / f32(target_count - 1u), target_count > 1u);
 
     let idx1 = r * f32(max(1u, uniforms.mesh1_count) - 1u);
     let min1 = u32(floor(idx1));
