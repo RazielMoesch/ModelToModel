@@ -56,7 +56,7 @@ impl Transitioner {
 
         
 
-        let mut vertex_count: u32;
+        let vertex_count: u32;
 
         if mesh1.len() > mesh2.len() {
             vertex_count = (mesh1.len() / 32) as u32;

@@ -37,8 +37,8 @@ impl Engine {
         let (device, queue) = adapter.request_device(
             &wgpu::DeviceDescriptor {
                 label: Some("GPU"),
-                required_features: wgpu::Features::empty(),
-                required_limits: wgpu::Limits::downlevel_webgl2_defaults(),
+                required_features: wgpu::Features::VERTEX_WRITABLE_STORAGE,
+                required_limits: wgpu::Limits::default(),
                 ..Default::default()
             }
         ).await.expect("Failed to get device");

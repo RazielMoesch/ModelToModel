@@ -90,8 +90,10 @@ impl State {
             tex2_bytes
         );
 
+        let percentage = 0.5;
+
         let compute_uniforms = ComputeUniforms {
-            percentage: 0.0,
+            percentage: percentage,
             mesh1_count: mesh1_count,
             mesh2_count: mesh2_count,
             _pad1: 0
@@ -102,7 +104,7 @@ impl State {
         let render_uniforms = RenderUniforms {
             mvp: camera.matrix().to_cols_array_2d(),
             num_verts: num_verts,
-            percentage: 0.0,
+            percentage: percentage,
             _pad1: [0.0, 0.0]
         };
 
@@ -125,7 +127,7 @@ impl State {
             render,
             transitioner,
             depth_view: depth_view,
-            percentage: 0.0,
+            percentage: percentage,
             num_verts: num_verts,
             render_uniforms: render_uniforms,
             compute_uniforms: compute_uniforms,
