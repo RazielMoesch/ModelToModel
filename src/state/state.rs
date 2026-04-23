@@ -62,7 +62,6 @@ impl State {
         uv2: &[u8],
         tex1_bytes: &[u8],
         tex2_bytes: &[u8],
-        sampler: wgpu::Sampler
     ) -> Self {
 
         let engine = Engine::new(window).await;
