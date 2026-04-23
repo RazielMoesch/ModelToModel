@@ -21,6 +21,7 @@ struct App {
     uv2: Vec<u8>,
     tex1_bytes: Vec<u8>,
     tex2_bytes: Vec<u8>,
+    is_panning: bool,
 }
 
 impl App {
@@ -41,6 +42,7 @@ impl App {
             uv2: uv2.to_vec(),
             tex1_bytes: tex1_bytes.to_vec(),
             tex2_bytes: tex2_bytes.to_vec(),
+            is_panning: false,
         }
     }
 }
@@ -74,10 +76,13 @@ impl ApplicationHandler for App {
         _: DeviceId,
         event: DeviceEvent,
     ) {
-        if let Some(state) = self.state.as_mut() {
-            if state.is_dragging {
-                if let DeviceEvent::MouseMotion { delta } = event {
+        if let DeviceEvent::MouseMotion { delta } = event {
+            if let Some(state) = self.state.as_mut() {
+                if state.is_dragging {
                     state.camera.rotate(delta.0 as f32, delta.1 as f32);
+                    self.window.as_ref().unwrap().request_redraw();
+                } else if self.is_panning {
+                    state.camera.pan(delta.0 as f32, delta.1 as f32);
                     self.window.as_ref().unwrap().request_redraw();
                 }
             }
@@ -94,11 +99,19 @@ impl ApplicationHandler for App {
             WindowEvent::CloseRequested => {
                 event_loop.exit();
             }
+
+            // Left click — rotate
             WindowEvent::MouseInput { state, button: MouseButton::Left, .. } => {
                 if let Some(app_state) = self.state.as_mut() {
                     app_state.is_dragging = state == ElementState::Pressed;
                 }
             }
+
+            // Right click — pan
+            WindowEvent::MouseInput { state, button: MouseButton::Right, .. } => {
+                self.is_panning = state == ElementState::Pressed;
+            }
+
             WindowEvent::MouseWheel { delta, .. } => {
                 if let Some(state) = self.state.as_mut() {
                     let scroll = match delta {
@@ -110,7 +123,27 @@ impl ApplicationHandler for App {
                 }
             }
 
-            
+            // Arrow keys — percentage
+            WindowEvent::KeyboardInput { event: key_event, .. } => {
+                if key_event.state == ElementState::Pressed {
+                    if let Some(state) = self.state.as_mut() {
+                        let step = 0.2;
+                        match key_event.logical_key {
+                            winit::keyboard::Key::Named(winit::keyboard::NamedKey::ArrowRight) => {
+                                let new = (state.percentage + step).min(1.0);
+                                state.update_percentage(new);
+                                self.window.as_ref().unwrap().request_redraw();
+                            }
+                            winit::keyboard::Key::Named(winit::keyboard::NamedKey::ArrowLeft) => {
+                                let new = (state.percentage - step).max(0.0);
+                                state.update_percentage(new);
+                                self.window.as_ref().unwrap().request_redraw();
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+            }
 
             WindowEvent::RedrawRequested => {
                 if let Some(state) = self.state.as_mut() {
@@ -118,11 +151,13 @@ impl ApplicationHandler for App {
                     self.window.as_ref().unwrap().request_redraw();
                 }
             }
+
             WindowEvent::Resized(new_size) => {
                 if let Some(state) = self.state.as_mut() {
                     state.resize(new_size);
                 }
             }
+
             _ => {}
         }
     }
@@ -141,7 +176,6 @@ pub fn load_glb(path: &str) -> ModelData {
     let mesh = doc.meshes().next().expect("No mesh found");
     let primitive = mesh.primitives().next().expect("No primitive found");
 
-    // Debug: print what attributes are available
     println!("Loading: {}", path);
     for (semantic, _) in primitive.attributes() {
         println!("  attribute: {:?}", semantic);
@@ -155,7 +189,6 @@ pub fn load_glb(path: &str) -> ModelData {
 
     let count = positions_raw.len();
 
-    // Generate flat normals if missing
     let normals_raw: Vec<[f32; 3]> = match primitive
         .reader(|buf| Some(&buffers[buf.index()]))
         .read_normals()
@@ -189,7 +222,6 @@ pub fn load_glb(path: &str) -> ModelData {
         }
     };
 
-    // Use zero UVs if missing
     let uvs_unindexed: Vec<[f32; 2]> = match primitive
         .reader(|buf| Some(&buffers[buf.index()]))
         .read_tex_coords(0)
@@ -243,7 +275,6 @@ fn extract_base_color_texture(
 ) -> Vec<u8> {
     use image::{RgbaImage, ImageFormat};
 
-    // Fall back to a 1x1 white pixel if no texture exists
     let image_data = primitive
         .material()
         .pbr_metallic_roughness()
