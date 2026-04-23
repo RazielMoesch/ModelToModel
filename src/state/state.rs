@@ -60,8 +60,8 @@ impl State {
         mesh2: &[u8],
         uv1: &[u8],
         uv2: &[u8],
-        tex1_view: wgpu::TextureView,
-        tex2_view: wgpu::TextureView,
+        tex1_bytes: &[u8],
+        tex2_bytes: &[u8],
         sampler: wgpu::Sampler
     ) -> Self {
 
@@ -83,7 +83,13 @@ impl State {
         else {
             num_verts = mesh2_count;
         }
-
+        
+        let (tex1_view, tex2_view, sampler) = Self::load_textures(
+            &engine.device,
+            &engine.queue,
+            tex1_bytes,
+            tex2_bytes
+        );
 
         let compute_uniforms = ComputeUniforms {
             percentage: 0.0,
@@ -129,6 +135,68 @@ impl State {
         }
 
 
+    }
+
+    fn load_textures(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        tex1_bytes: &[u8],
+        tex2_bytes: &[u8],
+    ) -> (wgpu::TextureView, wgpu::TextureView, wgpu::Sampler) {
+
+        let view1 = Self::load_texture(device, queue, tex1_bytes);
+        let view2 = Self::load_texture(device, queue, tex2_bytes);
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            address_mode_u: wgpu::AddressMode::ClampToEdge,
+            address_mode_v: wgpu::AddressMode::ClampToEdge,
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+
+        (view1, view2, sampler)
+
+    }
+
+    fn load_texture(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        bytes: &[u8],
+    ) -> wgpu::TextureView {
+
+        let img = image::load_from_memory(bytes)
+            .expect("Failed to decode texture")
+            .to_rgba8();
+        let (width, height) = img.dimensions();
+
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("Texture"),
+            size: wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8UnormSrgb,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            &img,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(4 * width),
+                rows_per_image: Some(height),
+            },
+            wgpu::Extent3d { width, height, depth_or_array_layers: 1 },
+        );
+
+        texture.create_view(&wgpu::TextureViewDescriptor::default())
     }
 
     pub fn resize(&mut self, new_size: winit::dpi::PhysicalSize<u32>) {

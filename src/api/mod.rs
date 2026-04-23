@@ -4,7 +4,7 @@
 use wgpu::util::DeviceExt;
 
 use crate::{
-    engine::Engine, 
+    engine::engine::Engine, 
     pipeline::{compute::Compute, render::Render},
     resources::resources::{self, ComputeUniforms, RenderUniforms}
 };
